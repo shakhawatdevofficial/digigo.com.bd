@@ -1,0 +1,43 @@
+name: Deploy Laravel to cPanel via SSH
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Execute Deployment Commands via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          port: 22
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          script: |
+            set -e
+
+            cd /home/nettnisite/digigo.com.bd
+
+            git pull --ff-only origin main
+
+            composer install --no-interaction --prefer-dist --no-dev --optimize-autoloader
+
+            php artisan optimize:clear
+            php artisan migrate --force
+
+            if [ ! -e public/storage ] && [ ! -L public/storage ]; then
+              php artisan storage:link
+            fi
+
+            php artisan config:cache
+            php artisan route:cache
+            php artisan view:cache
