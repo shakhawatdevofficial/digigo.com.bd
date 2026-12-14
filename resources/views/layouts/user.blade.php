@@ -227,17 +227,27 @@
                 <!-- Right: Support Hotline & Mobile Search Trigger -->
                 <div class="flex items-center gap-4">
                     <div class="hidden lg:flex items-center gap-5 text-xs">
-                        <div class="flex flex-col">
-                            <span class="font-bold text-slate-700">{{ setting('topbar_support_label', '24/7 SUPPORT') }}</span>
-                            <a href="tel:{{ preg_replace('/[^0-9+]/', '', setting('topbar_support_phone', '+8809611678088')) }}" class="font-semibold text-blue-600 hover:underline">
-                                {{ setting('topbar_support_phone', '+8809611678088') }}
-                            </a>
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-phone text-xs"></i>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="font-bold text-slate-700">{{ setting('topbar_support_label', '24/7 SUPPORT') }}</span>
+                                <a href="tel:{{ preg_replace('/[^0-9+]/', '', setting('topbar_support_phone', '+8809611678088')) }}" class="font-semibold text-blue-600 hover:underline">
+                                    {{ setting('topbar_support_phone', '+8809611678088') }}
+                                </a>
+                            </div>
                         </div>
-                        <div class="flex flex-col">
-                            <span class="font-bold text-slate-700">{{ setting('topbar_whatsapp_label', 'WHATSAPP') }}</span>
-                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', setting('topbar_whatsapp_phone', '8801600793325')) }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-600 hover:underline">
-                                {{ setting('topbar_whatsapp_phone', '+8801600793325') }}
-                            </a>
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                                <i class="fa-brands fa-whatsapp text-sm"></i>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="font-bold text-slate-700">{{ setting('topbar_whatsapp_label', 'WHATSAPP') }}</span>
+                                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', setting('topbar_whatsapp_phone', '8801600793325')) }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-600 hover:underline">
+                                    {{ setting('topbar_whatsapp_phone', '+8801600793325') }}
+                                </a>
+                            </div>
                         </div>
                     </div>
 
