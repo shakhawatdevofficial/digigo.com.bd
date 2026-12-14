@@ -26,7 +26,7 @@
             <div class="divide-y divide-slate-200">
                 @foreach($wishlistItems as $item)
                     <div class="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 wishlist-row" data-id="{{ $item['id'] }}">
-                        
+
                         <!-- Left info -->
                         <div class="flex items-center gap-4 flex-1">
                             <img src="{{ $item['image'] }}" alt="{{ $item['title'] }}" class="w-20 h-20 rounded-xl object-cover border border-slate-200 shrink-0">
