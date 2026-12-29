@@ -250,7 +250,7 @@ class ReportController extends Controller
                     $order->payment_method,
                     $order->payment_status,
                     $order->order_status,
-                    $order->dgepay_unique_txn_id ?? 'N/A',
+                    $order->transaction_reference ?? 'N/A',
                     $order->created_at->format('Y-m-d H:i:s'),
                 ]);
             }

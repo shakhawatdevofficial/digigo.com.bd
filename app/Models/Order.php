@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,6 +44,10 @@ class Order extends Model
         'dgepay_txn_number',
         'dgepay_third_party_txn_number',
         'dgepay_channel',
+        'moneybag_session_id',
+        'moneybag_txn_id',
+        'moneybag_reference_id',
+        'moneybag_channel',
         'paid_at',
         'affiliate_user_id',
         'affiliate_commission',
@@ -63,6 +68,44 @@ class Order extends Model
         'affiliate_commission_paid' => 'boolean',
         'paid_at' => 'datetime',
     ];
+
+    /**
+     * Human readable name of the payment method.
+     */
+    protected function paymentMethodLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => match ($this->payment_method) {
+            'cod' => 'Cash on Delivery (COD)',
+            'dgepay' => 'DGePay Online',
+            'moneybag' => 'Moneybag Online',
+            'free' => 'Free Order',
+            default => ucfirst((string) $this->payment_method),
+        });
+    }
+
+    /**
+     * Channel the customer paid through (bKash, Nagad, Card, etc.), whichever gateway was used.
+     */
+    protected function paymentChannel(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->dgepay_channel ?? $this->moneybag_channel);
+    }
+
+    /**
+     * Gateway transaction ID, whichever gateway was used.
+     */
+    protected function transactionReference(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->dgepay_txn_number ?? $this->moneybag_txn_id ?? $this->dgepay_unique_txn_id);
+    }
+
+    /**
+     * MFS / bank reference behind the gateway transaction.
+     */
+    protected function providerReference(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->dgepay_third_party_txn_number ?? $this->moneybag_reference_id);
+    }
 
     /**
      * Get the user that owns the order.

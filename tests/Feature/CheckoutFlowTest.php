@@ -157,7 +157,7 @@ class CheckoutFlowTest extends TestCase
         $response->assertStatus(422);
         $response->assertJson([
             'success' => false,
-            'message' => 'Cash on Delivery (COD) is not available for digital products or mixed orders. Please pay online via DGePay.',
+            'message' => 'Cash on Delivery (COD) is not available for digital products or mixed orders. Please pay online.',
         ]);
 
         $this->assertDatabaseMissing('orders', [
@@ -197,7 +197,7 @@ class CheckoutFlowTest extends TestCase
         $response->assertStatus(422);
         $response->assertJson([
             'success' => false,
-            'message' => 'Cash on Delivery (COD) is not available for digital products or mixed orders. Please pay online via DGePay.',
+            'message' => 'Cash on Delivery (COD) is not available for digital products or mixed orders. Please pay online.',
         ]);
     }
 

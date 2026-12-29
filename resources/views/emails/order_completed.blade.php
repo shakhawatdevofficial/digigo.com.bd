@@ -126,7 +126,7 @@
                                 <tr>
                                     <td style="padding: 4px 8px; color: #64748b; width: 40%;"><strong>Payment Method:</strong></td>
                                     <td style="padding: 4px 8px; color: #0f172a; text-transform: uppercase; font-weight: 700;">
-                                        {{ $order->payment_method === 'cod' ? 'Cash on Delivery (COD)' : 'Online Payment (' . ($order->dgepay_channel ?? 'Instant') . ')' }}
+                                        {{ $order->payment_method_label }}{{ $order->payment_channel ? ' (' . $order->payment_channel . ')' : '' }}
                                     </td>
                                 </tr>
                                 <tr>

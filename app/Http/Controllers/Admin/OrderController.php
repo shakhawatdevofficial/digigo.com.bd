@@ -44,7 +44,8 @@ class OrderController extends Controller
                     ->orWhere('customer_name', 'like', "%{$search}%")
                     ->orWhere('customer_email', 'like', "%{$search}%")
                     ->orWhere('customer_phone', 'like', "%{$search}%")
-                    ->orWhere('dgepay_txn_number', 'like', "%{$search}%");
+                    ->orWhere('dgepay_txn_number', 'like', "%{$search}%")
+                    ->orWhere('moneybag_txn_id', 'like', "%{$search}%");
             });
         }
 
@@ -107,7 +108,7 @@ class OrderController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
             'order_status' => ['required', 'in:pending,confirmed,processing,completed,cancelled'],
             'payment_status' => ['required', 'in:unpaid,paid,failed,cancelled'],
-            'payment_method' => ['required', 'in:cod,dgepay'],
+            'payment_method' => ['required', 'in:cod,dgepay,moneybag'],
         ]);
 
         if ($validated['payment_status'] === 'paid' && $order->payment_status !== 'paid') {

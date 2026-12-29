@@ -100,17 +100,17 @@
                 <div>
                     <span class="text-slate-400">Method:</span>
                     <strong class="text-slate-900 uppercase">
-                        {{ $order->payment_method === 'cod' ? 'Cash on Delivery (COD)' : 'DGePay Online Gateway' }}
+                        {{ $order->payment_method_label }}
                     </strong>
                 </div>
-                @if($order->dgepay_channel)
+                @if($order->payment_channel)
                     <div>
                         <span class="text-slate-400">Channel:</span>
-                        <strong class="text-slate-900">{{ $order->dgepay_channel }}</strong>
+                        <strong class="text-slate-900">{{ $order->payment_channel }}</strong>
                     </div>
                 @endif
                 @php
-                    $primaryTrx = $order->dgepay_txn_number ?? $order->dgepay_unique_txn_id;
+                    $primaryTrx = $order->transaction_reference;
                 @endphp
                 @if($primaryTrx)
                     <div>
@@ -118,10 +118,10 @@
                         <span class="font-mono font-bold text-slate-900">{{ $primaryTrx }}</span>
                     </div>
                 @endif
-                @if($order->dgepay_third_party_txn_number)
+                @if($order->provider_reference)
                     <div>
                         <span class="text-slate-400">MFS/Bank Trx:</span>
-                        <span class="font-mono text-slate-900">{{ $order->dgepay_third_party_txn_number }}</span>
+                        <span class="font-mono text-slate-900">{{ $order->provider_reference }}</span>
                     </div>
                 @endif
                 <div>

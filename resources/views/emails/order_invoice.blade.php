@@ -54,7 +54,7 @@
                                 <tr>
                                     <td style="padding: 4px 8px; color: #64748b;"><strong>Payment Method:</strong></td>
                                     <td style="padding: 4px 8px; color: #0f172a; text-transform: uppercase; font-weight: 700;">
-                                        {{ $order->payment_method === 'cod' ? 'Cash on Delivery (COD)' : 'DGePay Online (' . ($order->dgepay_channel ?? 'Instant') . ')' }}
+                                        {{ $order->payment_method_label }}{{ $order->payment_channel ? ' (' . $order->payment_channel . ')' : '' }}
                                     </td>
                                 </tr>
                                 <tr>
@@ -63,10 +63,10 @@
                                         {{ $order->payment_status }}
                                     </td>
                                 </tr>
-                                @if($order->dgepay_txn_number)
+                                @if($order->transaction_reference)
                                 <tr>
                                     <td style="padding: 4px 8px; color: #64748b;"><strong>Transaction ID:</strong></td>
-                                    <td style="padding: 4px 8px; color: #0f172a; font-family: monospace;">{{ $order->dgepay_txn_number }}</td>
+                                    <td style="padding: 4px 8px; color: #0f172a; font-family: monospace;">{{ $order->transaction_reference }}</td>
                                 </tr>
                                 @endif
                             </table>

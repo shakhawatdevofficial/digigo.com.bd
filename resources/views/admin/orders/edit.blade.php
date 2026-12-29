@@ -129,6 +129,7 @@
                     <select name="payment_method" id="payment_method" class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-brand-600 dark:bg-slate-800 dark:border-slate-700 dark:text-white">
                         <option value="cod" {{ old('payment_method', $order->payment_method) === 'cod' ? 'selected' : '' }}>Cash on Delivery (COD)</option>
                         <option value="dgepay" {{ old('payment_method', $order->payment_method) === 'dgepay' ? 'selected' : '' }}>DGePay Online</option>
+                        <option value="moneybag" {{ old('payment_method', $order->payment_method) === 'moneybag' ? 'selected' : '' }}>Moneybag Online</option>
                     </select>
                 </div>
             </div>

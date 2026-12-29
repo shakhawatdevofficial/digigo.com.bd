@@ -11,7 +11,7 @@
             <span>Orders Management</span>
         </h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Review confirmed customer orders, track payments via DGePay or Cash on Delivery, update fulfillment statuses, and manage records.
+            Review confirmed customer orders, track online and Cash on Delivery payments, update fulfillment statuses, and manage records.
         </p>
     </div>
 </div>
@@ -143,7 +143,7 @@
 
                         <td class="px-5 py-4 whitespace-nowrap">
                             <div class="font-semibold uppercase text-xs text-slate-900 dark:text-slate-200">
-                                {{ $order->payment_method === 'cod' ? 'Cash on Delivery' : 'DGePay' }}
+                                {{ $order->payment_method_label }}
                             </div>
                             <div class="mt-1">
                                 @if($order->payment_status === 'paid')

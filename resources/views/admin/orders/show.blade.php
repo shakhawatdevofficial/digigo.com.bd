@@ -222,25 +222,25 @@
                 <div class="flex justify-between">
                     <span class="text-slate-400">Method:</span>
                     <span class="font-bold text-slate-800 dark:text-slate-200 uppercase">
-                        {{ $order->payment_method === 'cod' ? 'Cash on Delivery' : 'DGePay Online' }}
+                        {{ $order->payment_method_label }}
                     </span>
                 </div>
-                @if($order->dgepay_channel)
+                @if($order->payment_channel)
                     <div class="flex justify-between">
                         <span class="text-slate-400">Gateway Channel:</span>
-                        <span class="font-semibold text-slate-800 dark:text-slate-200">{{ $order->dgepay_channel }}</span>
+                        <span class="font-semibold text-slate-800 dark:text-slate-200">{{ $order->payment_channel }}</span>
                     </div>
                 @endif
-                @if($order->dgepay_txn_number)
+                @if($order->transaction_reference)
                     <div class="flex justify-between">
                         <span class="text-slate-400">Transaction ID:</span>
-                        <span class="font-mono text-slate-800 dark:text-slate-200">{{ $order->dgepay_txn_number }}</span>
+                        <span class="font-mono text-slate-800 dark:text-slate-200">{{ $order->transaction_reference }}</span>
                     </div>
                 @endif
-                @if($order->dgepay_third_party_txn_number)
+                @if($order->provider_reference)
                     <div class="flex justify-between">
                         <span class="text-slate-400">MFS/Bank Txn:</span>
-                        <span class="font-mono text-slate-800 dark:text-slate-200">{{ $order->dgepay_third_party_txn_number }}</span>
+                        <span class="font-mono text-slate-800 dark:text-slate-200">{{ $order->provider_reference }}</span>
                     </div>
                 @endif
             </div>

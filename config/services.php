@@ -42,4 +42,12 @@ return [
         'base_url' => env('DGEPAY_BASE_URL', 'https://api-uat.dgepay.net/dipon/v3'),
     ],
 
+    'moneybag' => [
+        'api_key' => env('MONEYBAG_API_KEY'),
+        'webhook_secret' => env('MONEYBAG_WEBHOOK_SECRET'),
+        'mode' => env('MONEYBAG_MODE', 'live'),
+        'live_url' => 'https://api.moneybag.com.bd/api/v2',
+        'sandbox_url' => 'https://sandbox.api.moneybag.com.bd/api/v2',
+    ],
+
 ];

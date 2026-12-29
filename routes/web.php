@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\NotificationController as AdminNotificationContro
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Admin\PaymentGatewaySettingController as AdminPaymentGatewaySettingController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\PromotionalSmsController as AdminPromotionalSmsController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
@@ -73,7 +74,6 @@ Route::get('/category/{slug}', [PublicCategoryController::class, 'show'])->name(
 Route::get('/brand/{slug}', [PublicBrandController::class, 'show'])->name('brand.show');
 Route::get('/product/{slug?}', [ProductController::class, 'show'])->name('product.show');
 
-
 Route::get('/shop', [ProductController::class, 'search'])->name('search');
 Route::get('/search/suggestions', [ProductController::class, 'suggestions'])->name('search.suggestions');
 
@@ -103,6 +103,8 @@ Route::middleware('auth')->group(function () {
 
 // Checkout Public Gateway Callbacks & Success Pages
 Route::get('/checkout/callback', [CheckoutController::class, 'dgepayCallback'])->name('checkout.dgepay.callback');
+Route::get('/checkout/moneybag/{result}', [CheckoutController::class, 'moneybagReturn'])->whereIn('result', ['success', 'fail', 'cancel'])->name('checkout.moneybag.return');
+Route::post('/payment/moneybag/webhook', [CheckoutController::class, 'moneybagWebhook'])->middleware('throttle:120,1')->name('payment.moneybag.webhook');
 Route::get('/checkout/order-success/{order}', [CheckoutController::class, 'success'])->name('checkout.success');
 Route::get('/shipping/locations', [ShippingController::class, 'locations'])->name('shipping.locations');
 Route::post('/shipping/calculate', [ShippingController::class, 'calculate'])->name('shipping.calculate');
@@ -134,7 +136,6 @@ Route::middleware(['auth', 'RoleCheck:admin'])->prefix('admin')->name('admin.')-
     // Import Products
     Route::get('/products/import-template', [AdminProductController::class, 'downloadImportTemplate'])->name('products.import-template');
     Route::post('/products/import', [AdminProductController::class, 'import'])->name('products.import');
-
 
     // Admin Product Catalog Routes
     Route::get('/catalog', [AdminCatalogController::class, 'index'])->name('catalog.index');
@@ -216,6 +217,9 @@ Route::middleware(['auth', 'RoleCheck:admin'])->prefix('admin')->name('admin.')-
     Route::get('/settings/smtp', [AdminSmtpSettingController::class, 'edit'])->name('settings.smtp');
     Route::put('/settings/smtp', [AdminSmtpSettingController::class, 'update'])->name('settings.smtp.update');
     Route::post('/settings/smtp/test', [AdminSmtpSettingController::class, 'test'])->name('settings.smtp.test');
+
+    Route::get('/settings/payment-gateways', [AdminPaymentGatewaySettingController::class, 'edit'])->name('settings.payment-gateways');
+    Route::put('/settings/payment-gateways', [AdminPaymentGatewaySettingController::class, 'update'])->name('settings.payment-gateways.update');
 
     // System Cache Clear Route
     Route::post('/system/clear-cache', [AdminSystemClearController::class, 'clear'])->name('system.clear-cache');

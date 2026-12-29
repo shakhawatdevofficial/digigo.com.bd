@@ -17,14 +17,18 @@ use App\Models\UserSubscription;
 use App\Services\AffiliateService;
 use App\Services\DgePayService;
 use App\Services\MailConfigService;
+use App\Services\MoneybagService;
+use App\Services\PaymentGatewayService;
 use App\Services\ShippingService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class CheckoutController extends Controller
@@ -187,7 +191,7 @@ class CheckoutController extends Controller
     /**
      * Show checkout page.
      */
-    public function index(): View
+    public function index(PaymentGatewayService $paymentGateways): View
     {
         $calculation = self::calculateOrderSummary();
 
@@ -214,6 +218,8 @@ class CheckoutController extends Controller
         $hasDigital = $calculation['has_digital'];
         $savedAddress = auth()->check() ? auth()->user()->address : null;
 
+        $onlineGateways = $paymentGateways->available();
+
         return view('checkout', compact(
             'cartItems',
             'orderSummary',
@@ -223,7 +229,8 @@ class CheckoutController extends Controller
             'initialDistrict',
             'codAllowed',
             'hasDigital',
-            'savedAddress'
+            'savedAddress',
+            'onlineGateways'
         ));
     }
 
@@ -261,8 +268,12 @@ class CheckoutController extends Controller
     /**
      * Place order from checkout form.
      */
-    public function placeOrder(Request $request, DgePayService $dgePayService): JsonResponse|RedirectResponse
-    {
+    public function placeOrder(
+        Request $request,
+        DgePayService $dgePayService,
+        MoneybagService $moneybagService,
+        PaymentGatewayService $paymentGateways
+    ): JsonResponse|RedirectResponse {
         $validated = $request->validate([
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_email' => ['required', 'email', 'max:255'],
@@ -296,13 +307,25 @@ class CheckoutController extends Controller
             $paymentMethod = 'free';
         } else {
             $validatedPayment = $request->validate([
-                'payment_method' => ['required', 'in:cod,dgepay'],
+                'payment_method' => ['required', Rule::in(['cod', ...array_keys($paymentGateways->available())])],
+            ], [
+                'payment_method.in' => 'The selected payment method is not available. Please choose another one.',
             ]);
             $paymentMethod = $validatedPayment['payment_method'];
 
             // Strict Enforcement: Digital products cannot be purchased via COD
             if ($paymentMethod === 'cod' && ! $calculation['cod_allowed']) {
-                $msg = 'Cash on Delivery (COD) is not available for digital products or mixed orders. Please pay online via DGePay.';
+                $msg = 'Cash on Delivery (COD) is not available for digital products or mixed orders. Please pay online.';
+                if ($request->expectsJson()) {
+                    return response()->json(['success' => false, 'message' => $msg], 422);
+                }
+
+                return back()->with('error', $msg);
+            }
+
+            if ($paymentMethod === 'moneybag'
+                && ($calculation['total'] < MoneybagService::MIN_AMOUNT || $calculation['total'] > MoneybagService::MAX_AMOUNT)) {
+                $msg = 'Moneybag accepts payments between ৳'.number_format(MoneybagService::MIN_AMOUNT).' and ৳'.number_format(MoneybagService::MAX_AMOUNT).'. Please choose another payment method.';
                 if ($request->expectsJson()) {
                     return response()->json(['success' => false, 'message' => $msg], 422);
                 }
@@ -376,7 +399,7 @@ class CheckoutController extends Controller
                 'payment_status' => $isFree ? 'paid' : 'unpaid',
                 'order_status' => ($isCod || $isFree) ? 'confirmed' : 'pending',
                 'paid_at' => $isFree ? now() : null,
-                'dgepay_unique_txn_id' => (! $isCod && ! $isFree) ? DgePayService::generateTransactionId() : null,
+                'dgepay_unique_txn_id' => $paymentMethod === 'dgepay' ? DgePayService::generateTransactionId() : null,
             ]);
 
             // Save / Update customer's primary address in addresses table
@@ -446,14 +469,22 @@ class CheckoutController extends Controller
                 return redirect()->route('checkout.success', $order->id);
             }
 
-            // Scenario 2: DGePay Online Payment Gateway
-            $initResult = $dgePayService->initiatePayment([
-                'amount' => (float) $order->total,
-                'description' => "Order #{$order->order_number}",
-                'orderId' => $order->dgepay_unique_txn_id,
-                'redirectUrl' => route('checkout.dgepay.callback'),
-                'unique_user_reference' => (string) ($order->user_id ?? $order->customer_email),
-            ]);
+            // Scenario 2: Online payment via the selected gateway
+            if ($paymentMethod === 'moneybag') {
+                $initResult = $moneybagService->initiatePayment($order);
+
+                if ($initResult['success']) {
+                    $order->update(['moneybag_session_id' => $initResult['session_id'] ?? null]);
+                }
+            } else {
+                $initResult = $dgePayService->initiatePayment([
+                    'amount' => (float) $order->total,
+                    'description' => "Order #{$order->order_number}",
+                    'orderId' => $order->dgepay_unique_txn_id,
+                    'redirectUrl' => route('checkout.dgepay.callback'),
+                    'unique_user_reference' => (string) ($order->user_id ?? $order->customer_email),
+                ]);
+            }
 
             if ($initResult['success'] && ! empty($initResult['payment_url'])) {
                 if ($request->expectsJson()) {
@@ -467,16 +498,16 @@ class CheckoutController extends Controller
             }
 
             // If initiation failed
-            Log::error('DGePay Initiate Payment Failed for Order #'.$order->order_number, $initResult);
+            Log::error('Payment initiation failed for Order #'.$order->order_number, ['gateway' => $paymentMethod] + $initResult);
 
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => $initResult['message'] ?? 'Could not initiate DGePay payment gateway. Please try again.',
+                    'message' => $initResult['message'] ?? 'Could not start the online payment. Please try again.',
                 ], 400);
             }
 
-            return back()->with('error', $initResult['message'] ?? 'Could not initiate DGePay payment gateway. Please try again.');
+            return back()->with('error', $initResult['message'] ?? 'Could not start the online payment. Please try again.');
 
         } catch (Exception $e) {
             DB::rollBack();
@@ -521,46 +552,211 @@ class CheckoutController extends Controller
             return redirect()->route('checkout')->with('error', 'Order not found for the given transaction.');
         }
 
+        // Page refreshes and repeated callbacks must not touch an order that is already settled
+        if ($order->payment_status === 'paid') {
+            return $this->redirectToPaidOrder($order);
+        }
+
         // Always perform authoritative server-to-server transaction status check
         $statusCheck = $dgePayService->getTransactionStatus($uniqueTxnId);
 
-        if ($statusCheck['success'] && ! empty($statusCheck['data'])) {
-            $data = $statusCheck['data'];
-            $statusCode = (string) ($data['status_code'] ?? '');
-
-            // Status 3 is Success in DGePay API
-            if ($statusCode === '3' || ($data['status'] ?? '') === 'COMPLETED') {
-                $order->payment_status = 'paid';
-                $order->order_status = 'confirmed';
-                $order->paid_at = now();
-                $order->dgepay_txn_number = $data['txn_number'] ?? ($data['txn_id'] ?? null);
-                $order->dgepay_third_party_txn_number = $data['third_party_txn_number'] ?? null;
-                $order->dgepay_channel = $data['payment_method'] ?? 'Online';
-                $order->save();
-
-                $this->finalizeConfirmedOrder($order);
-
-                // Clear cart & session
-                session()->forget(['cart_items', 'applied_coupon', 'shipping_destination']);
-
-                return redirect()->route('checkout.success', $order->id)->with('success', 'Payment completed successfully! Your order is confirmed.');
-            }
-
-            // Status 8 is Cancelled
-            if ($statusCode === '8') {
-                $order->payment_status = 'cancelled';
-                $order->order_status = 'cancelled';
-                $order->save();
-
-                return redirect()->route('checkout')->with('error', 'Payment was cancelled. You can try again.');
-            }
+        if (! $statusCheck['success'] || empty($statusCheck['data'])) {
+            return $this->redirectToUnconfirmedPayment($order);
         }
 
-        // If not verified or failed
-        $order->payment_status = 'failed';
-        $order->save();
+        $data = $statusCheck['data'];
+        $statusCode = (string) ($data['status_code'] ?? '');
+
+        // Status 3 is Success in DGePay API
+        if ($statusCode === '3' || ($data['status'] ?? '') === 'COMPLETED') {
+            $this->settlePaidOrder($order, [
+                'dgepay_txn_number' => $data['txn_number'] ?? ($data['txn_id'] ?? null),
+                'dgepay_third_party_txn_number' => $data['third_party_txn_number'] ?? null,
+                'dgepay_channel' => $data['payment_method'] ?? 'Online',
+            ]);
+
+            return $this->redirectToPaidOrder($order);
+        }
+
+        // Status 8 is Cancelled
+        if ($statusCode === '8') {
+            $this->markOrderUnsuccessful($order, ['payment_status' => 'cancelled', 'order_status' => 'cancelled']);
+
+            return redirect()->route('checkout')->with('error', 'Payment was cancelled. You can try again.');
+        }
+
+        $this->markOrderUnsuccessful($order, ['payment_status' => 'failed']);
 
         return redirect()->route('checkout')->with('error', 'Payment verification was not successful. Please contact support or try again.');
+    }
+
+    /**
+     * Handle the customer's return from Moneybag's hosted checkout.
+     *
+     * The query string travels through the browser, so it only tells us which transaction to verify.
+     */
+    public function moneybagReturn(Request $request, MoneybagService $moneybagService, string $result): RedirectResponse
+    {
+        $order = $this->syncMoneybagTransaction($request->query('transaction_id'), $moneybagService);
+
+        if ($order?->payment_status === 'paid') {
+            return $this->redirectToPaidOrder($order);
+        }
+
+        if ($result === 'cancel' || $order?->payment_status === 'cancelled') {
+            return redirect()->route('checkout')->with('error', 'Payment was cancelled. You can try again.');
+        }
+
+        if ($result === 'fail' || $order?->payment_status === 'failed') {
+            return redirect()->route('checkout')->with('error', 'Payment was not successful. Please try again or choose another method.');
+        }
+
+        return $this->redirectToUnconfirmedPayment($order);
+    }
+
+    /**
+     * Handle Moneybag's server-to-server payment notification (IPN / webhook).
+     */
+    public function moneybagWebhook(Request $request, MoneybagService $moneybagService, PaymentGatewayService $paymentGateways): Response
+    {
+        $secret = $paymentGateways->moneybagWebhookSecret();
+
+        if ($secret && ! $moneybagService->hasValidSignature(
+            $request->getContent(),
+            $request->header('X-Webhook-Timestamp'),
+            $request->header('X-Webhook-Signature'),
+            $secret
+        )) {
+            Log::warning('Moneybag webhook rejected: invalid signature');
+
+            return response('Invalid signature', 401);
+        }
+
+        $transactionId = $request->input('transaction_id') ?? $request->input('data.transaction_id');
+
+        // Events that are not about a payment (invoices, subscriptions) need no action here
+        if (! $transactionId) {
+            return response('Ignored');
+        }
+
+        // The body is never trusted for payment state. A non-2xx answer signals that we could not process it yet.
+        return $this->syncMoneybagTransaction($transactionId, $moneybagService)
+            ? response('OK')
+            : response('Transaction could not be verified', 503);
+    }
+
+    /**
+     * Verify a Moneybag transaction and bring the matching order up to date.
+     *
+     * Returns null when the transaction could not be verified or matches no Moneybag order.
+     */
+    protected function syncMoneybagTransaction(mixed $transactionId, MoneybagService $moneybagService): ?Order
+    {
+        if (! is_string($transactionId) || ! preg_match('/^[A-Za-z0-9_\-]{1,100}$/', $transactionId)) {
+            return null;
+        }
+
+        $verification = $moneybagService->verifyPayment($transactionId);
+        if (! $verification['success']) {
+            return null;
+        }
+
+        $data = $verification['data'];
+
+        /** @var Order|null $order */
+        $order = Order::where('order_number', (string) ($data['order_id'] ?? ''))
+            ->whereNotNull('moneybag_session_id')
+            ->first();
+
+        if (! $order) {
+            Log::warning('Moneybag transaction matches no order', ['transaction' => $transactionId]);
+
+            return null;
+        }
+
+        $status = $data['status'] ?? null;
+
+        if ($moneybagService->isPaid($data, $order)) {
+            $this->settlePaidOrder($order, [
+                'moneybag_txn_id' => $transactionId,
+                'moneybag_reference_id' => $data['payment_reference_id'] ?? null,
+                'moneybag_channel' => $data['payment_method'] ?? 'Online',
+            ]);
+        } elseif ($status === 'SUCCESS') {
+            Log::critical('Moneybag payment does not match its order, review manually', [
+                'order' => $order->order_number,
+                'transaction' => $transactionId,
+                'expected' => $order->total,
+                'received' => $data['amount'] ?? null,
+                'currency' => $data['currency'] ?? null,
+                'verified' => $data['verified'] ?? null,
+            ]);
+        } elseif (in_array($status, ['FAILED', 'CANCELLED'], true)) {
+            $this->markOrderUnsuccessful($order, ['payment_status' => strtolower($status)]);
+        }
+
+        return $order;
+    }
+
+    /**
+     * Mark an order as paid and fulfil it exactly once, even if callbacks arrive at the same time.
+     *
+     * @param  array<string, mixed>  $gatewayDetails
+     */
+    protected function settlePaidOrder(Order $order, array $gatewayDetails): void
+    {
+        $isNewlyPaid = DB::transaction(function () use ($order, $gatewayDetails): bool {
+            $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
+
+            if ($lockedOrder->payment_status === 'paid') {
+                return false;
+            }
+
+            return $lockedOrder->update([
+                'payment_status' => 'paid',
+                'order_status' => 'confirmed',
+                'paid_at' => now(),
+                ...$gatewayDetails,
+            ]);
+        });
+
+        $order->refresh();
+
+        if ($isNewlyPaid) {
+            $this->finalizeConfirmedOrder($order);
+        }
+    }
+
+    /**
+     * Record a failed or cancelled attempt without ever overwriting a completed payment.
+     *
+     * @param  array<string, string>  $statuses
+     */
+    protected function markOrderUnsuccessful(Order $order, array $statuses): void
+    {
+        Order::whereKey($order->id)->where('payment_status', '!=', 'paid')->update($statuses);
+
+        $order->refresh();
+    }
+
+    /**
+     * Clear the finished cart and show the confirmation page.
+     */
+    protected function redirectToPaidOrder(Order $order): RedirectResponse
+    {
+        session()->forget(['cart_items', 'applied_coupon', 'shipping_destination']);
+
+        return redirect()->route('checkout.success', $order->id)->with('success', 'Payment completed successfully! Your order is confirmed.');
+    }
+
+    /**
+     * The outcome is unknown (timeout, still processing), so the order stays unpaid instead of failed.
+     */
+    protected function redirectToUnconfirmedPayment(?Order $order): RedirectResponse
+    {
+        $reference = $order ? " for order #{$order->order_number}" : '';
+
+        return redirect()->route('checkout')->with('error', "We could not confirm your payment{$reference} yet. If money was deducted, please do not pay again and contact support.");
     }
 
     /**

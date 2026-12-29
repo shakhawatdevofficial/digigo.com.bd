@@ -115,11 +115,11 @@ class AffiliateService
         }
 
         // Criteria:
-        // Online (DGePay) & payment_status === 'paid'
+        // Online (DGePay, Moneybag) & payment_status === 'paid'
         // OR COD delivered/completed (or payment_status === 'paid' or order_status in ['completed', 'confirmed'] when COD is verified)
         $shouldCredit = false;
 
-        if ($order->payment_method === 'dgepay' && $order->payment_status === 'paid') {
+        if (array_key_exists($order->payment_method, PaymentGatewayService::GATEWAYS) && $order->payment_status === 'paid') {
             $shouldCredit = true;
         } elseif ($order->payment_method === 'cod') {
             if ($order->payment_status === 'paid' || $order->order_status === 'completed') {

@@ -19,6 +19,13 @@
         <span>Secure Checkout</span>
     </h1>
 
+    @if(session('error'))
+        <div class="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3" role="alert">
+            <i class="fa-solid fa-circle-exclamation text-rose-600 mt-0.5"></i>
+            <span>{{ session('error') }}</span>
+        </div>
+    @endif
+
     @if(empty($cartItems))
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 sm:p-12 text-center max-w-xl mx-auto">
             <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4 text-2xl">
@@ -223,7 +230,7 @@
                 </div>
             </div>
 
-            <!-- Step 2: Payment Method Selection (DgePay & Cash on Delivery) -->
+            <!-- Step 2: Payment Method Selection (Online Gateways & Cash on Delivery) -->
             <div id="paymentSelectionContainer" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 {{ ((float) $orderSummary['total']) <= 0 ? 'hidden' : '' }}">
                 <h2 class="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
                     <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold">2</span>
@@ -231,37 +238,49 @@
                 </h2>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="paymentMethodsGrid">
-                    <!-- Option 1: DgePay (Online Instant Gateway - Default) -->
-                    <label class="payment-method-card relative flex items-start gap-3.5 p-4 rounded-xl border-2 border-blue-600 bg-blue-50/50 cursor-pointer transition select-none {{ !$codAllowed ? 'sm:col-span-2' : '' }}">
-                        <input type="radio"
-                               name="payment_method"
-                               value="dgepay"
-                               checked
-                               onchange="onPaymentMethodChange(this)"
-                               class="accent-blue-600 w-4 h-4 mt-1">
-                        <div class="flex-1">
-                            <div class="flex items-center gap-2 mb-1">
-                                <span class="font-extrabold text-slate-900 text-sm">DgePay</span>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">Recommended</span>
+                    <!-- Online gateways enabled in Admin > Settings > Payment Gateways -->
+                    @foreach($onlineGateways as $gatewayKey => $gatewayName)
+                        <label class="payment-method-card relative flex items-start gap-3.5 p-4 rounded-xl {{ $loop->first ? 'border-2 border-blue-600 bg-blue-50/50' : 'border border-slate-200 hover:border-slate-300' }} cursor-pointer transition select-none {{ !$codAllowed && $loop->count === 1 ? 'sm:col-span-2' : '' }}">
+                            <input type="radio"
+                                   name="payment_method"
+                                   value="{{ $gatewayKey }}"
+                                   data-gateway-name="{{ $gatewayName }}"
+                                   {{ $loop->first ? 'checked' : '' }}
+                                   onchange="onPaymentMethodChange(this)"
+                                   class="accent-blue-600 w-4 h-4 mt-1">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="font-extrabold text-slate-900 text-sm">{{ $gatewayName }}</span>
+                                    @if($loop->first)
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">Recommended</span>
+                                    @endif
+                                </div>
+                                @if($gatewayKey === 'dgepay')
+                                    <p class="text-xs text-slate-600 leading-relaxed">
+                                        Pay instantly via bKash, Nagad, Rocket, Upay, Visa, Mastercard & Internet Banking.
+                                    </p>
+                                    <div class="flex items-center gap-1.5 mt-2.5">
+                                        <span class="px-1.5 py-0.5 rounded bg-pink-100 text-pink-700 text-[10px] font-bold">bKash</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 text-[10px] font-bold">Nagad</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-bold">Rocket</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">Card</span>
+                                    </div>
+                                @else
+                                    <p class="text-xs text-slate-600 leading-relaxed">
+                                        Pay securely online. Choose mobile banking, card or other available options on the {{ $gatewayName }} page.
+                                    </p>
+                                @endif
                             </div>
-                            <p class="text-xs text-slate-600 leading-relaxed">
-                                Pay instantly via bKash, Nagad, Rocket, Upay, Visa, Mastercard & Internet Banking.
-                            </p>
-                            <div class="flex items-center gap-1.5 mt-2.5">
-                                <span class="px-1.5 py-0.5 rounded bg-pink-100 text-pink-700 text-[10px] font-bold">bKash</span>
-                                <span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 text-[10px] font-bold">Nagad</span>
-                                <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-bold">Rocket</span>
-                                <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">Card</span>
-                            </div>
-                        </div>
-                    </label>
+                        </label>
+                    @endforeach
 
-                    <!-- Option 2: Cash on Delivery (COD) - Hidden if digital products are present in cart -->
+                    <!-- Cash on Delivery (COD) - Hidden if digital products are present in cart -->
                     <label id="codPaymentOption" class="payment-method-card relative flex items-start gap-3.5 p-4 rounded-xl border border-slate-200 hover:border-slate-300 cursor-pointer transition select-none {{ !$codAllowed ? 'hidden' : '' }}">
                         <input type="radio"
                                name="payment_method"
                                value="cod"
                                id="paymentCodRadio"
+                               {{ $codAllowed && empty($onlineGateways) ? 'checked' : '' }}
                                onchange="onPaymentMethodChange(this)"
                                class="accent-blue-600 w-4 h-4 mt-1">
                         <div class="flex-1">
@@ -278,10 +297,16 @@
                     </label>
                 </div>
 
+                @if(empty($onlineGateways))
+                    <div class="mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+                        Online payment is temporarily unavailable. Please contact support.
+                    </div>
+                @endif
+
                 @if(!$codAllowed && $hasDigital)
                     <div id="codDisabledNotice" class="mt-3 p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-amber-900 text-xs flex items-center gap-2">
                         <i class="fa-solid fa-circle-info text-amber-600 text-sm shrink-0"></i>
-                        <span>Cash on Delivery (COD) is unavailable because your cart contains digital software or subscriptions. Please complete payment using DGePay.</span>
+                        <span>Cash on Delivery (COD) is unavailable because your cart contains digital software or subscriptions. Please pay online.</span>
                     </div>
                 @endif
             </div>
@@ -294,7 +319,7 @@
                 <div>
                     <h3 class="text-base font-extrabold text-emerald-950 mb-1">100% Free Order!</h3>
                     <p class="text-xs sm:text-sm text-emerald-800 leading-relaxed">
-                        Your coupon discount completely covers the total price. No payment via DGePay is required! Click <strong>"Complete Free Order"</strong> below to instantly confirm your order.
+                        Your coupon discount completely covers the total price. No payment is required! Click <strong>"Complete Free Order"</strong> below to instantly confirm your order.
                     </p>
                 </div>
             </div>
@@ -557,15 +582,15 @@
         if (typeof summary.cod_allowed !== 'undefined') {
             const codOption = document.getElementById('codPaymentOption');
             const codRadio = document.getElementById('paymentCodRadio');
-            const dgepayRadio = document.querySelector('input[name="payment_method"][value="dgepay"]');
+            const onlineRadio = document.querySelector('input[name="payment_method"][data-gateway-name]');
             const codNotice = document.getElementById('codDisabledNotice');
 
             if (!summary.cod_allowed) {
                 if (codOption) codOption.classList.add('hidden');
                 if (codNotice) codNotice.classList.remove('hidden');
-                if (codRadio && codRadio.checked && dgepayRadio) {
-                    dgepayRadio.checked = true;
-                    onPaymentMethodChange(dgepayRadio);
+                if (codRadio && codRadio.checked && onlineRadio) {
+                    onlineRadio.checked = true;
+                    onPaymentMethodChange(onlineRadio);
                 }
             } else {
                 if (codOption) codOption.classList.remove('hidden');
@@ -820,7 +845,7 @@
                 proceedBtn.innerHTML = '<span>Confirm Order (Cash on Delivery)</span> <i class="fa-solid fa-check text-xs"></i>';
                 proceedBtn.className = 'w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 transition cursor-pointer text-sm sm:text-base';
             } else {
-                proceedBtn.innerHTML = '<span>Proceed to DGePay Payment</span> <i class="fa-solid fa-arrow-right text-xs"></i>';
+                proceedBtn.innerHTML = '<span>Proceed to ' + radio.dataset.gatewayName + ' Payment</span> <i class="fa-solid fa-arrow-right text-xs"></i>';
                 proceedBtn.className = 'w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25 transition cursor-pointer text-sm sm:text-base';
             }
         }
@@ -839,7 +864,7 @@
         const digital_target_phone = document.getElementById('digitalTargetPhone')?.value.trim() || null;
         const digital_account_notes = document.getElementById('digitalAccountNotes')?.value.trim() || null;
         const paymentRadio = document.querySelector('input[name="payment_method"]:checked');
-        const payment_method = paymentRadio ? paymentRadio.value : 'dgepay';
+        const payment_method = paymentRadio ? paymentRadio.value : null;
 
         // Front-end validation
         if (!customer_name) {

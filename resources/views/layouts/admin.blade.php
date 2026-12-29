@@ -105,7 +105,7 @@
             </div>
 
             <!-- Sidebar Navigation Links (SQUARE LINKS / rounded-none) -->
-            <div class="flex-1 overflow-y-auto py-3">
+            <div id="adminSidebarScroll" class="flex-1 overflow-y-auto py-3">
 
                 <!-- Section: GENERAL -->
                 <div class="px-5 pb-2 pt-2">
@@ -539,6 +539,9 @@
                             <a href="{{ route('admin.settings.affiliate') }}" class="flex items-center px-11 py-2 text-xs font-medium {{ request()->routeIs('admin.settings.affiliate*') ? 'text-brand-600 font-semibold bg-brand-50/50 dark:text-brand-400 dark:bg-slate-800/50' : 'text-slate-600 hover:text-brand-600 hover:bg-slate-100/60 dark:text-slate-400 dark:hover:text-brand-400 dark:hover:bg-slate-800/40' }} rounded-none transition">
                                 Affiliate Commission
                             </a>
+                            <a href="{{ route('admin.settings.payment-gateways') }}" class="flex items-center px-11 py-2 text-xs font-medium {{ request()->routeIs('admin.settings.payment-gateways*') ? 'text-brand-600 font-semibold bg-brand-50/50 dark:text-brand-400 dark:bg-slate-800/50' : 'text-slate-600 hover:text-brand-600 hover:bg-slate-100/60 dark:text-slate-400 dark:hover:text-brand-400 dark:hover:bg-slate-800/40' }} rounded-none transition">
+                                Payment Gateways
+                            </a>
                             <a href="{{ route('admin.settings.smtp') }}" class="flex items-center px-11 py-2 text-xs font-medium {{ request()->routeIs('admin.settings.smtp*') ? 'text-brand-600 font-semibold bg-brand-50/50 dark:text-brand-400 dark:bg-slate-800/50' : 'text-slate-600 hover:text-brand-600 hover:bg-slate-100/60 dark:text-slate-400 dark:hover:text-brand-400 dark:hover:bg-slate-800/40' }} rounded-none transition">
                                 SMTP & Email Settings
                             </a>
@@ -563,6 +566,35 @@
                     </a>
                 </nav>
             </div>
+
+            <!-- Keep the sidebar scroll position between pages (runs here, not at page end, to avoid a visible jump) -->
+            <script>
+                (function () {
+                    const key = 'digigo_admin_sidebar_scroll';
+                    const scroller = document.getElementById('adminSidebarScroll');
+                    let saved = 0;
+                    try { saved = Number(sessionStorage.getItem(key)) || 0; } catch (e) {}
+
+                    // Tailwind styles arrive after this point, so re-apply whenever the sidebar is resized
+                    const restore = () => { scroller.scrollTop = saved; };
+                    const observer = new ResizeObserver(restore);
+                    let isRestoring = true;
+                    const stopRestoring = () => { isRestoring = false; observer.disconnect(); };
+
+                    restore();
+                    observer.observe(scroller);
+                    observer.observe(scroller.querySelector('nav'));
+                    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(type => {
+                        scroller.addEventListener(type, stopRestoring, { once: true, passive: true });
+                    });
+                    window.addEventListener('load', () => setTimeout(stopRestoring, 500));
+
+                    window.addEventListener('pagehide', () => {
+                        if (isRestoring) return;
+                        try { sessionStorage.setItem(key, String(Math.round(scroller.scrollTop))); } catch (e) {}
+                    });
+                })();
+            </script>
 
             <!-- Sidebar Bottom: Live Status Info (Normal Rounded Status Dot) -->
             <div class="p-4 border-t border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-between text-xs text-slate-500">
@@ -952,6 +984,19 @@
                                             <div class="min-w-0">
                                                 <p class="text-xs font-bold leading-snug truncate">Affiliate Program Settings</p>
                                                 <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Global and category-based referral commission percentages</p>
+                                            </div>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 group-hover:text-brand-600 group-hover:translate-x-0.5 transition-all"></i>
+                                    </a>
+
+                                    <a href="{{ route('admin.settings.payment-gateways') }}" class="search-item group flex items-center justify-between px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800 dark:hover:text-brand-400 transition" data-keywords="payment gateway dgepay moneybag api key webhook checkout">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 text-sm">
+                                                <i class="fa-solid fa-credit-card"></i>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <p class="text-xs font-bold leading-snug truncate">Payment Gateways</p>
+                                                <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Turn DGePay & Moneybag on or off, API key & webhook</p>
                                             </div>
                                         </div>
                                         <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 group-hover:text-brand-600 group-hover:translate-x-0.5 transition-all"></i>

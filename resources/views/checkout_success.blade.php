@@ -73,7 +73,7 @@
             <div>
                 <span class="text-slate-400 font-semibold block uppercase text-[10px]">Payment Method</span>
                 <span class="font-bold text-slate-900 uppercase">
-                    {{ $order->payment_method === 'cod' ? 'Cash on Delivery' : 'DGePay Online' }}
+                    {{ $order->payment_method_label }}
                 </span>
             </div>
             <div>

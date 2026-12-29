@@ -11,13 +11,13 @@
             <span>Successful Payments & Transactions</span>
         </h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Real-time ledger of all successfully paid customer transactions via DGePay Online and Cash on Delivery with downloadable invoices.
+            Real-time ledger of all successfully paid customer transactions via online gateways and Cash on Delivery with downloadable invoices.
         </p>
     </div>
 </div>
 
 <!-- Revenue Statistics Overview -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
     <!-- Card 1: Total Paid Revenue -->
     <div class="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs">
         <div class="flex items-center justify-between mb-2">
@@ -46,7 +46,21 @@
         <p class="text-[11px] text-slate-400 mt-1">bKash, Nagad, Rocket, Cards</p>
     </div>
 
-    <!-- Card 3: COD Collected -->
+    <!-- Card 3: Moneybag Online Gateway Revenue -->
+    <div class="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs">
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Moneybag Online</span>
+            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-400 flex items-center justify-center text-sm">
+                <i class="fa-solid fa-wallet"></i>
+            </div>
+        </div>
+        <div class="text-2xl font-extrabold text-amber-600 dark:text-amber-400">
+            ৳{{ number_format($moneybagRevenue, 2) }}
+        </div>
+        <p class="text-[11px] text-slate-400 mt-1">Hosted checkout payments</p>
+    </div>
+
+    <!-- Card 4: COD Collected -->
     <div class="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs">
         <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Cash on Delivery</span>
@@ -60,17 +74,16 @@
         <p class="text-[11px] text-slate-400 mt-1">Verified parcel collections</p>
     </div>
 
-    <!-- Card 4: Gateway Health -->
+    <!-- Card 5: Active Gateways -->
     <div class="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs">
         <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Gateway Status</span>
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Active Gateways</span>
+            <span class="w-2.5 h-2.5 rounded-full {{ $activeGateways ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
         </div>
-        <div class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-            <i class="fa-solid fa-shield-halved text-emerald-600 text-sm"></i>
-            <span>DGePay UAT Live</span>
+        <div class="text-lg font-bold text-slate-900 dark:text-white">
+            {{ $activeGateways ? implode(' + ', $activeGateways) : 'None' }}
         </div>
-        <p class="text-[11px] text-emerald-600 font-semibold mt-1">Encrypted AES-128 & HMAC</p>
+        <a href="{{ route('admin.settings.payment-gateways') }}" class="text-[11px] text-brand-600 dark:text-brand-400 font-semibold mt-1 inline-block hover:underline">Manage gateways</a>
     </div>
 </div>
 
@@ -94,6 +107,7 @@
             <select name="method" class="w-full h-10 px-3 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600 text-slate-700 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200">
                 <option value="">All Payment Methods</option>
                 <option value="dgepay" {{ $method === 'dgepay' ? 'selected' : '' }}>DGePay Online</option>
+                <option value="moneybag" {{ $method === 'moneybag' ? 'selected' : '' }}>Moneybag Online</option>
                 <option value="cod" {{ $method === 'cod' ? 'selected' : '' }}>Cash on Delivery (COD)</option>
             </select>
         </div>
@@ -135,7 +149,7 @@
                                 #{{ $payment->order_number }}
                             </a>
                             @php
-                                $primaryTxn = $payment->dgepay_txn_number ?? $payment->dgepay_unique_txn_id;
+                                $primaryTxn = $payment->transaction_reference;
                             @endphp
                             @if($primaryTxn)
                                 <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
@@ -143,9 +157,9 @@
                                     <span>{{ $primaryTxn }}</span>
                                 </div>
                             @endif
-                            @if($payment->dgepay_third_party_txn_number)
+                            @if($payment->provider_reference)
                                 <div class="text-[10px] font-mono text-slate-400">
-                                    MFS: {{ $payment->dgepay_third_party_txn_number }}
+                                    MFS: {{ $payment->provider_reference }}
                                 </div>
                             @endif
                         </td>
@@ -158,17 +172,10 @@
 
                         <td class="px-5 py-4">
                             <div class="flex items-center gap-1.5">
-                                @if($payment->payment_method === 'dgepay')
-                                    <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-                                    <span class="font-bold text-xs uppercase text-slate-800 dark:text-slate-200">
-                                        DGePay ({{ $payment->dgepay_channel ?? 'Instant' }})
-                                    </span>
-                                @else
-                                    <span class="w-2 h-2 rounded-full bg-purple-500"></span>
-                                    <span class="font-bold text-xs uppercase text-slate-800 dark:text-slate-200">
-                                        Cash on Delivery
-                                    </span>
-                                @endif
+                                <span class="w-2 h-2 rounded-full {{ ['dgepay' => 'bg-blue-500', 'moneybag' => 'bg-amber-500'][$payment->payment_method] ?? 'bg-purple-500' }}"></span>
+                                <span class="font-bold text-xs uppercase text-slate-800 dark:text-slate-200">
+                                    {{ $payment->payment_method_label }}{{ $payment->payment_channel ? ' (' . $payment->payment_channel . ')' : '' }}
+                                </span>
                             </div>
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 mt-1">
                                 <i class="fa-solid fa-circle-check text-[9px]"></i> SUCCESS

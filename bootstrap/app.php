@@ -18,6 +18,11 @@ return Application::configure(basePath: dirname(__DIR__))
             TrackAffiliateCookie::class,
         ]);
 
+        // Called by Moneybag's servers, which have no CSRF token
+        $middleware->validateCsrfTokens(except: [
+            'payment/moneybag/webhook',
+        ]);
+
         $middleware->alias([
             'RoleCheck' => RoleCheck::class,
         ]);

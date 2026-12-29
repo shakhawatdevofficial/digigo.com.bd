@@ -107,7 +107,7 @@ class ProductController extends Controller
         $relatedProducts = collect();
         
         if ($productModel && $productModel->category_id) {
-            $relatedProducts = Product::with('category')
+            $relatedProducts = Product::with(['category', 'plans'])
                 ->withCount('reviews')
                 ->where('category_id', $productModel->category_id)
                 ->where('id', '!=', $productModel->id)

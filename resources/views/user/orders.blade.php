@@ -45,7 +45,7 @@
                             </td>
                             <td style="padding: 14px;">
                                 <div style="text-transform: uppercase; font-weight: 600; font-size: 0.8rem; color: #0f172a;">
-                                    {{ $order->payment_method === 'cod' ? 'Cash on Delivery' : 'DGePay' }}
+                                    {{ $order->payment_method_label }}
                                 </div>
                                 <span style="font-size: 0.75rem; font-weight: 700; color: {{ $order->payment_status === 'paid' ? '#059669' : '#d97706' }};">
                                     {{ strtoupper($order->payment_status) }}
