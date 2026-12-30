@@ -50,9 +50,4 @@ return [
         'sandbox_url' => 'https://sandbox.api.moneybag.com.bd/api/v2',
     ],
 
-    // Free DB-IP Lite databases, downloaded by "php artisan geoip:update"
-    'geoip' => [
-        'path' => env('GEOIP_PATH', storage_path('app/geoip')),
-    ],
-
 ];

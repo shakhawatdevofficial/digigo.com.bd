@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Visitor;
 use App\Models\VisitorPageView;
-use App\Services\GeoIpService;
+use App\Services\IpLocationService;
 use App\Services\VisitorAnalyticsService;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,8 +25,10 @@ class VisitorController extends Controller
     /**
      * Visitor statistics and the visitor log.
      */
-    public function index(Request $request, VisitorAnalyticsService $analytics, GeoIpService $geo): View
+    public function index(Request $request, VisitorAnalyticsService $analytics, IpLocationService $locations): View
     {
+        $locations->fillMissing();
+
         $filters = $this->filters($request);
         $period = $filters['period'];
 
@@ -60,7 +62,6 @@ class VisitorController extends Controller
             'countryName' => $filters['country']
                 ? (Visitor::where('country_code', $filters['country'])->value('country') ?? $filters['country'])
                 : null,
-            'geoInstalled' => $geo->isInstalled(),
         ]);
     }
 

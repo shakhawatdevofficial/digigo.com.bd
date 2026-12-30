@@ -19,9 +19,3 @@ Schedule::command('visitors:prune')
     ->dailyAt('03:30')
     ->name('prune-visitors')
     ->withoutOverlapping();
-
-// DB-IP publishes a new IP location database every month
-Schedule::command('geoip:update')
-    ->monthlyOn(3, '04:00')
-    ->name('update-geoip')
-    ->withoutOverlapping();

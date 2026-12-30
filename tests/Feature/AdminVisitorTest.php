@@ -5,10 +5,8 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Models\VisitorPageView;
-use App\Services\GeoIpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -23,7 +21,7 @@ class AdminVisitorTest extends TestCase
     {
         parent::setUp();
 
-        config(['services.geoip.path' => storage_path('app/no-geoip-in-tests')]);
+        Http::preventStrayRequests();
         $this->travelTo(Carbon::parse('2026-12-30 15:30:00'));
         $this->admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($this->admin);
@@ -183,25 +181,25 @@ class AdminVisitorTest extends TestCase
         $this->assertSame('2025-11-30 00:00:00', VisitorPageView::sole()->created_at->toDateTimeString());
     }
 
-    public function test_damaged_ip_database_does_not_replace_the_working_one(): void
+    public function test_opening_the_page_adds_missing_locations(): void
     {
-        $path = storage_path('framework/testing/geoip-'.Str::random(8));
-        config(['services.geoip.path' => $path]);
-        File::ensureDirectoryExists($path);
-        File::put("{$path}/asn.mmdb", 'working');
-        Http::fake(['download.db-ip.com/*' => Http::response(gzencode('not a database'))]);
+        $missing = ['country_code' => null, 'country' => null, 'city' => null, 'isp' => null];
+        $found = $this->visitor(['2026-12-30 10:00:00'], ['ip' => '202.4.96.1'] + $missing);
+        $unknown = $this->visitor(['2026-12-30 10:00:00'], ['ip' => '8.8.8.8'] + $missing);
+        $local = $this->visitor(['2026-12-30 10:00:00'], ['ip' => '127.0.0.1'] + $missing);
+        Http::fake(['get.geojs.io/*' => Http::response([
+            ['ip' => '202.4.96.1', 'country_code' => 'BD', 'country' => 'Bangladesh', 'city' => 'Dhaka', 'organization_name' => 'AmberIT Limited'],
+            ['ip' => '8.8.8.8'],
+        ])]);
 
-        try {
-            $this->artisan('geoip:update')->assertFailed();
-            $this->assertSame('working', File::get("{$path}/asn.mmdb"));
-            $this->assertSame(['.', '..', 'asn.mmdb'], scandir($path));
-        } finally {
-            File::deleteDirectory($path);
-        }
-    }
+        $this->get(route('admin.visitors.index'))->assertOk()->assertSee('AmberIT Limited');
+        $this->get(route('admin.visitors.index'))->assertOk();
 
-    public function test_private_ip_has_no_location(): void
-    {
-        $this->assertNull(app(GeoIpService::class)->lookup('192.168.0.10')['country']);
+        $this->assertSame('Dhaka', $found->refresh()->city);
+        $this->assertNull($unknown->refresh()->country_code);
+        $this->assertNull($local->refresh()->country_code);
+        // Unknown and private IPs are not asked for again
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => ! str_contains($request->url(), '127.0.0.1'));
     }
 }

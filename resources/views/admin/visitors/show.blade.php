@@ -138,6 +138,6 @@
         </section>
     </div>
 
-    @include('admin.visitors.partials.attribution')
+    <p class="text-[11px] text-slate-400 dark:text-slate-500 text-center">Locations are estimates based on the IP address.</p>
 </div>
 @endsection

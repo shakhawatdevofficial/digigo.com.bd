@@ -11,6 +11,7 @@ use App\Models\VisitorPageView;
 use App\Services\UserAgentParser;
 use App\Services\VisitorTracker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -27,8 +28,7 @@ class VisitorTrackingTest extends TestCase
     {
         parent::setUp();
 
-        // Never read a location database installed on the developer's machine
-        config(['services.geoip.path' => storage_path('app/no-geoip-in-tests')]);
+        Http::preventStrayRequests();
     }
 
     /**
@@ -184,6 +184,52 @@ class VisitorTrackingTest extends TestCase
 
         $this->assertTrue(Str::isUuid($cookie));
         $this->assertSame($cookie, Visitor::sole()->uuid);
+    }
+
+    private function fakeLocation(string $ip): void
+    {
+        Http::fake(['get.geojs.io/*' => Http::response([[
+            'ip' => $ip, 'country_code' => 'BD', 'country' => 'Bangladesh', 'region' => 'Dhaka Division',
+            'city' => 'Dhaka', 'organization_name' => 'AmberIT Limited',
+        ]])]);
+    }
+
+    public function test_location_and_provider_are_found_from_the_ip_once(): void
+    {
+        $this->fakeLocation('202.4.96.1');
+        $this->withServerVariables(['REMOTE_ADDR' => '202.4.96.1']);
+
+        $cookie = $this->visit('/contact')->getCookie(TrackVisitor::COOKIE)->getValue();
+        $this->visit('/shop', $cookie);
+
+        $visitor = Visitor::sole();
+        $this->assertSame(['BD', 'Bangladesh', 'Dhaka', 'AmberIT Limited'], [$visitor->country_code, $visitor->country, $visitor->city, $visitor->isp]);
+        Http::assertSentCount(1);
+    }
+
+    public function test_location_follows_a_new_ip(): void
+    {
+        $this->fakeLocation('202.4.96.1');
+        $this->withServerVariables(['REMOTE_ADDR' => '202.4.96.1']);
+        $cookie = $this->visit('/contact')->getCookie(TrackVisitor::COOKIE)->getValue();
+
+        $this->withServerVariables(['REMOTE_ADDR' => '192.168.0.5']);
+        $this->visit('/shop', $cookie);
+
+        $visitor = Visitor::sole();
+        $this->assertSame(['192.168.0.5', null, null], [$visitor->ip, $visitor->country_code, $visitor->isp]);
+    }
+
+    public function test_visit_is_logged_when_the_location_service_is_down(): void
+    {
+        Http::fake(['get.geojs.io/*' => Http::response('', 503)]);
+        $this->withServerVariables(['REMOTE_ADDR' => '202.4.96.1']);
+
+        $cookie = $this->visit('/contact')->assertOk()->getCookie(TrackVisitor::COOKIE)->getValue();
+        $this->visit('/shop', $cookie)->assertOk();
+
+        $this->assertSame(2, Visitor::sole()->page_views);
+        Http::assertSentCount(1);
     }
 
     #[DataProvider('browsers')]

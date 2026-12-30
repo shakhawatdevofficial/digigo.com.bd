@@ -11,7 +11,7 @@ class VisitorTracker
 {
     public function __construct(
         private UserAgentParser $agents,
-        private GeoIpService $geo,
+        private IpLocationService $locations,
     ) {}
 
     /**
@@ -19,7 +19,7 @@ class VisitorTracker
      */
     public function record(array $visit): void
     {
-        DB::transaction(function () use ($visit) {
+        $visitor = DB::transaction(function () use ($visit) {
             $visitor = $this->findVisitor($visit) ?? $this->createVisitor($visit);
             $credited = $visitor->uuid === $visit['uuid'];
 
@@ -43,8 +43,8 @@ class VisitorTracker
                 $changes['user_id'] = $visit['user_id'];
             }
 
-            if ($visitor->ip !== $visit['ip'] || $visitor->country_code === null) {
-                $changes += ['ip' => $visit['ip']] + $this->geo->lookup($visit['ip']);
+            if ($visitor->ip !== $visit['ip']) {
+                $changes += ['ip' => $visit['ip'], 'country_code' => null, 'country' => null, 'region' => null, 'city' => null, 'isp' => null];
             }
 
             if ($visitor->user_agent !== $visit['user_agent']) {
@@ -52,7 +52,14 @@ class VisitorTracker
             }
 
             $visitor->increment('page_views', 1, $changes);
+
+            return $visitor;
         }, 3);
+
+        // Outside the transaction, so a slow lookup never holds the tables
+        if ($visitor->country_code === null) {
+            $this->locations->locate([$visitor->ip]);
+        }
     }
 
     /**
@@ -114,7 +121,7 @@ class VisitorTracker
             'last_path' => $visit['path'],
             'first_seen_at' => $firstSeen ?? now(),
             'last_seen_at' => now(),
-        ] + $this->agents->parse($visit['user_agent']) + $this->geo->lookup($visit['ip']));
+        ] + $this->agents->parse($visit['user_agent']));
     }
 
     /**

@@ -36,7 +36,7 @@
                 People who opened the website: where they are, the device and internet provider they used, and the pages they saw.
             </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
             <nav class="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800" aria-label="Period">
                 @foreach($periods as $key => $label)
                     <a href="{{ $link(['period' => $key]) }}" @if((string) $key === $period) aria-current="true" @endif
@@ -55,13 +55,6 @@
             </form>
         </div>
     </div>
-
-    @unless($geoInstalled)
-        <div class="flex items-start gap-3 px-4 py-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200 text-xs">
-            <i class="fa-solid fa-triangle-exclamation mt-0.5"></i>
-            <p>Country, city and internet provider are not available yet. Run <code class="font-mono font-bold">php artisan geoip:update</code> on the server once to install the location database.</p>
-        </div>
-    @endunless
 
     <!-- Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -316,7 +309,7 @@
         @endif
     </section>
 
-    @include('admin.visitors.partials.attribution')
+    <p class="text-[11px] text-slate-400 dark:text-slate-500 text-center">Locations are estimates based on the IP address.</p>
 </div>
 @endsection
 
