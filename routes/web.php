@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\ContactController as AdminContactController;
 use App\Http\Controllers\Admin\CouponController as AdminCouponController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\LogController as AdminLogController;
+use App\Http\Controllers\Admin\NoticePopupController as AdminNoticePopupController;
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PageController as AdminPageController;
@@ -29,6 +30,7 @@ use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\SystemClearController as AdminSystemClearController;
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Admin\VisitorController as AdminVisitorController;
 use App\Http\Controllers\Admin\WithdrawalController as AdminWithdrawalController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
@@ -130,6 +132,12 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout')->midd
 // Admin Routes (Protected by auth and RoleCheck:admin)
 Route::middleware(['auth', 'RoleCheck:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+    // Visitor analytics
+    Route::get('/visitors', [AdminVisitorController::class, 'index'])->name('visitors.index');
+    Route::delete('/visitors', [AdminVisitorController::class, 'clear'])->name('visitors.clear');
+    Route::get('/visitors/{visitor}', [AdminVisitorController::class, 'show'])->name('visitors.show');
+
     Route::get('/products/export', [AdminProductController::class, 'export'])->name('products.export');
     Route::resource('products', AdminProductController::class)->except(['show']);
 
@@ -205,6 +213,8 @@ Route::middleware(['auth', 'RoleCheck:admin'])->prefix('admin')->name('admin.')-
     ])->except(['show']);
     Route::get('/appearance/footer', [AdminAppearanceController::class, 'footer'])->name('appearance.footer');
     Route::put('/appearance/footer', [AdminAppearanceController::class, 'updateFooter'])->name('appearance.footer.update');
+    Route::get('/appearance/popup', [AdminNoticePopupController::class, 'edit'])->name('appearance.popup');
+    Route::put('/appearance/popup', [AdminNoticePopupController::class, 'update'])->name('appearance.popup.update');
 
     Route::get('/settings/shipping', [AdminShippingSettingController::class, 'index'])->name('settings.shipping');
     Route::put('/settings/shipping/global', [AdminShippingSettingController::class, 'updateGlobal'])->name('settings.shipping.global');

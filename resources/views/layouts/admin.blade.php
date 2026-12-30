@@ -134,6 +134,14 @@
                         @endif
                     </a>
 
+                    <!-- Visitors Link (Square) -->
+                    <a href="{{ route('admin.visitors.index') }}" class="flex items-center justify-between px-5 py-2.5 text-sm font-semibold rounded-none transition border-l-4 {{ request()->routeIs('admin.visitors.*') ? 'border-brand-600 bg-brand-50/80 text-brand-700 dark:bg-slate-800 dark:text-brand-400 dark:border-brand-500' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/60' }}">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-chart-line w-4 text-center text-slate-400 dark:text-slate-500"></i>
+                            <span>Visitors</span>
+                        </div>
+                    </a>
+
                     <!-- Section: STORE CATALOG -->
                     <div class="px-5 pb-2 pt-4">
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Store Catalog</p>
@@ -422,86 +430,42 @@
                         </div>
                     </a>
 
-                    <!-- Section: WEBSITE APPEARANCE -->
-                    <div class="px-5 pb-2 pt-4">
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Website Appearance</p>
-                    </div>
-
-                    <!-- Header Link (Dedicated Square Sidebar Link) -->
-                    <a href="{{ route('admin.appearance.header') }}" class="flex items-center justify-between px-5 py-2.5 text-sm font-semibold rounded-none transition border-l-4 {{ request()->routeIs('admin.appearance.header*') ? 'border-brand-600 bg-brand-50/80 text-brand-700 dark:bg-slate-800 dark:text-brand-400 dark:border-brand-500' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/60' }}">
-                        <div class="flex items-center gap-3">
-                            <i class="fa-solid fa-window-maximize w-4 text-center text-slate-400 dark:text-slate-500"></i>
-                            <span>Header</span>
-                        </div>
-                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">Live</span>
-                    </a>
-
-                    <!-- Banners Link (Dedicated Square Sidebar Link) -->
-                    <a href="{{ route('admin.appearance.banners.index', ['tab' => 'slides']) }}" class="flex items-center justify-between px-5 py-2.5 text-sm font-semibold rounded-none transition border-l-4 {{ request()->routeIs('admin.appearance.banners.*') && !in_array(request('tab'), ['ticker', 'promo']) ? 'border-brand-600 bg-brand-50/80 text-brand-700 dark:bg-slate-800 dark:text-brand-400 dark:border-brand-500' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/60' }}">
-                        <div class="flex items-center gap-3">
-                            <i class="fa-solid fa-images w-4 text-center text-slate-400 dark:text-slate-500"></i>
-                            <span>Hero Banners</span>
-                        </div>
-                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Live</span>
-                    </a>
-
-                    <!-- Trust Ticker Link (Dedicated Square Sidebar Link) -->
-                    <a href="{{ route('admin.appearance.banners.index', ['tab' => 'ticker']) }}" class="flex items-center justify-between px-5 py-2.5 text-sm font-semibold rounded-none transition border-l-4 {{ request()->routeIs('admin.appearance.banners.*') && request('tab') === 'ticker' ? 'border-brand-600 bg-brand-50/80 text-brand-700 dark:bg-slate-800 dark:text-brand-400 dark:border-brand-500' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/60' }}">
-                        <div class="flex items-center gap-3">
-                            <i class="fa-solid fa-bullhorn w-4 text-center text-slate-400 dark:text-slate-500"></i>
-                            <span>Trust Ticker</span>
-                        </div>
-                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300">Live</span>
-                    </a>
-
-                    <!-- Promo Showcase Banner Link (Dedicated Square Sidebar Link) -->
-                    <a href="{{ route('admin.appearance.banners.index', ['tab' => 'promo']) }}" class="flex items-center justify-between px-5 py-2.5 text-sm font-semibold rounded-none transition border-l-4 {{ request()->routeIs('admin.appearance.banners.*') && request('tab') === 'promo' ? 'border-brand-600 bg-brand-50/80 text-brand-700 dark:bg-slate-800 dark:text-brand-400 dark:border-brand-500' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/60' }}">
-                        <div class="flex items-center gap-3">
-                            <i class="fa-solid fa-rectangle-ad w-4 text-center text-slate-400 dark:text-slate-500"></i>
-                            <span>Promo Showcase</span>
-                        </div>
-                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">Live</span>
-                    </a>
-
-                    <!-- 3-Card Highlights Promo Link (Dedicated Square Sidebar Link) -->
-                    <a href="{{ route('admin.appearance.banners.index', ['tab' => 'tri_promo']) }}" class="flex items-center justify-between px-5 py-2.5 text-sm font-semibold rounded-none transition border-l-4 {{ request()->routeIs('admin.appearance.banners.*') && request('tab') === 'tri_promo' ? 'border-brand-600 bg-brand-50/80 text-brand-700 dark:bg-slate-800 dark:text-brand-400 dark:border-brand-500' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/60' }}">
-                        <div class="flex items-center gap-3">
-                            <i class="fa-solid fa-table-columns w-4 text-center text-slate-400 dark:text-slate-500"></i>
-                            <span>3-Card Highlights</span>
-                        </div>
-                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Live</span>
-                    </a>
-
-                    <!-- 2-Card Coupon Discount Promo Link (Dedicated Square Sidebar Link) -->
-                    <a href="{{ route('admin.appearance.banners.index', ['tab' => 'dual_promo']) }}" class="flex items-center justify-between px-5 py-2.5 text-sm font-semibold rounded-none transition border-l-4 {{ request()->routeIs('admin.appearance.banners.*') && request('tab') === 'dual_promo' ? 'border-brand-600 bg-brand-50/80 text-brand-700 dark:bg-slate-800 dark:text-brand-400 dark:border-brand-500' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/60' }}">
-                        <div class="flex items-center gap-3">
-                            <i class="fa-solid fa-tags w-4 text-center text-slate-400 dark:text-slate-500"></i>
-                            <span>Coupon & Deals (2-Cards)</span>
-                        </div>
-                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">New</span>
-                    </a>
-
-                    <!-- Remini AI Banner Link (Dedicated Square Sidebar Link) -->
-                    <a href="{{ route('admin.appearance.banners.index', ['tab' => 'remini']) }}" class="flex items-center justify-between px-5 py-2.5 text-sm font-semibold rounded-none transition border-l-4 {{ request()->routeIs('admin.appearance.banners.*') && request('tab') === 'remini' ? 'border-brand-600 bg-brand-50/80 text-brand-700 dark:bg-slate-800 dark:text-brand-400 dark:border-brand-500' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/60' }}">
-                        <div class="flex items-center gap-3">
-                            <i class="fa-solid fa-wand-magic-sparkles w-4 text-center text-slate-400 dark:text-slate-500"></i>
-                            <span>AI Tool Banner</span>
-                        </div>
-                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">New</span>
-                    </a>
-
-                    <!-- Footer Link (Dedicated Square Sidebar Link) -->
-                    <a href="{{ route('admin.appearance.footer') }}" class="flex items-center justify-between px-5 py-2.5 text-sm font-semibold rounded-none transition border-l-4 {{ request()->routeIs('admin.appearance.footer*') ? 'border-brand-600 bg-brand-50/80 text-brand-700 dark:bg-slate-800 dark:text-brand-400 dark:border-brand-500' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/60' }}">
-                        <div class="flex items-center gap-3">
-                            <i class="fa-solid fa-table-cells-large w-4 text-center text-slate-400 dark:text-slate-500"></i>
-                            <span>Footer</span>
-                        </div>
-                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Live</span>
-                    </a>
-
                     <!-- Section: CONFIGURATION -->
                     <div class="px-5 pb-2 pt-4">
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Configuration</p>
+                    </div>
+
+                    <!-- Website Appearance Dropdown (Square) -->
+                    @php
+                        $isAppearancePage = request()->routeIs('admin.appearance.*');
+                        $bannerTab = request()->routeIs('admin.appearance.banners.*') ? request('tab', 'slides') : null;
+                        $appearanceLinks = [
+                            ['label' => 'Header', 'url' => route('admin.appearance.header'), 'active' => request()->routeIs('admin.appearance.header*')],
+                            ['label' => 'Hero Banners', 'url' => route('admin.appearance.banners.index', ['tab' => 'slides']), 'active' => $bannerTab === 'slides'],
+                            ['label' => 'Trust Ticker', 'url' => route('admin.appearance.banners.index', ['tab' => 'ticker']), 'active' => $bannerTab === 'ticker'],
+                            ['label' => 'Promo Showcase', 'url' => route('admin.appearance.banners.index', ['tab' => 'promo']), 'active' => $bannerTab === 'promo'],
+                            ['label' => '3-Card Highlights', 'url' => route('admin.appearance.banners.index', ['tab' => 'tri_promo']), 'active' => $bannerTab === 'tri_promo'],
+                            ['label' => 'Coupon & Deals (2-Cards)', 'url' => route('admin.appearance.banners.index', ['tab' => 'dual_promo']), 'active' => $bannerTab === 'dual_promo'],
+                            ['label' => 'AI Tool Banner', 'url' => route('admin.appearance.banners.index', ['tab' => 'remini']), 'active' => $bannerTab === 'remini'],
+                            ['label' => 'Notice Popup', 'url' => route('admin.appearance.popup'), 'active' => request()->routeIs('admin.appearance.popup*')],
+                            ['label' => 'Footer', 'url' => route('admin.appearance.footer'), 'active' => request()->routeIs('admin.appearance.footer*')],
+                        ];
+                    @endphp
+                    <div class="sidebar-dropdown-group">
+                        <button type="button" class="js-sidebar-dropdown-toggle w-full flex items-center justify-between px-5 py-2.5 text-sm font-medium rounded-none transition border-l-4 {{ $isAppearancePage ? 'border-brand-600 bg-brand-50/80 text-brand-700 dark:bg-slate-800 dark:text-brand-400 dark:border-brand-500 font-semibold' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/60' }} cursor-pointer">
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-palette w-4 text-center {{ $isAppearancePage ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400 dark:text-slate-500' }}"></i>
+                                <span>Website Appearance</span>
+                            </div>
+                            <svg class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200 js-chevron {{ $isAppearancePage ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                        <div class="sidebar-submenu {{ $isAppearancePage ? '' : 'hidden' }} bg-slate-50/70 border-y border-slate-100 dark:bg-slate-950/60 dark:border-slate-800/60 py-1">
+                            @foreach($appearanceLinks as $link)
+                                <a href="{{ $link['url'] }}" class="flex items-center px-11 py-2 text-xs font-medium {{ $link['active'] ? 'text-brand-600 font-semibold bg-brand-50/50 dark:text-brand-400 dark:bg-slate-800/50' : 'text-slate-600 hover:text-brand-600 hover:bg-slate-100/60 dark:text-slate-400 dark:hover:text-brand-400 dark:hover:bg-slate-800/40' }} rounded-none transition">
+                                    {{ $link['label'] }}
+                                </a>
+                            @endforeach
+                        </div>
                     </div>
 
                     <!-- 7. Reports & Analytics Dropdown (Square) -->
@@ -673,6 +637,19 @@
                                             <div class="min-w-0">
                                                 <p class="text-xs font-bold leading-snug truncate">Notifications Center</p>
                                                 <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Check new orders, registrations, and system alerts</p>
+                                            </div>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 group-hover:text-brand-600 group-hover:translate-x-0.5 transition-all"></i>
+                                    </a>
+
+                                    <a href="{{ route('admin.visitors.index') }}" class="search-item group flex items-center justify-between px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800 dark:hover:text-brand-400 transition" data-keywords="visitors analytics traffic unique online country device page views">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 text-sm">
+                                                <i class="fa-solid fa-chart-line"></i>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <p class="text-xs font-bold leading-snug truncate">Visitors</p>
+                                                <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Who opened the website and the pages they saw</p>
                                             </div>
                                         </div>
                                         <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 group-hover:text-brand-600 group-hover:translate-x-0.5 transition-all"></i>
@@ -940,6 +917,19 @@
                                             <div class="min-w-0">
                                                 <p class="text-xs font-bold leading-snug truncate">Live Trust Ticker Marquee</p>
                                                 <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Configure scrolling announcements, links, and icons</p>
+                                            </div>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 group-hover:text-brand-600 group-hover:translate-x-0.5 transition-all"></i>
+                                    </a>
+
+                                    <a href="{{ route('admin.appearance.popup') }}" class="search-item group flex items-center justify-between px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800 dark:hover:text-brand-400 transition" data-keywords="notice popup announcement urgent alert modal">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0 text-sm">
+                                                <i class="fa-solid fa-bullhorn"></i>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <p class="text-xs font-bold leading-snug truncate">Notice Popup</p>
+                                                <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Urgent text or image notice shown to visitors</p>
                                             </div>
                                         </div>
                                         <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 group-hover:text-brand-600 group-hover:translate-x-0.5 transition-all"></i>

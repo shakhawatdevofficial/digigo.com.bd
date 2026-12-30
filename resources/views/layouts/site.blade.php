@@ -441,6 +441,8 @@
 
     @include('layouts.partials.search-modal')
 
+    @include('layouts.partials.notice-popup')
+
     <!-- =========================================================================
          Main Content Area
          ========================================================================= -->

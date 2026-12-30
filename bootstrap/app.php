@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\RoleCheck;
 use App\Http\Middleware\TrackAffiliateCookie;
+use App\Http\Middleware\TrackVisitor;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             TrackAffiliateCookie::class,
+            TrackVisitor::class,
         ]);
 
         // Called by Moneybag's servers, which have no CSRF token
